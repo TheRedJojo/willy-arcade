@@ -1,7 +1,8 @@
 /**
- * RetroLab Arcade - 10 Giochi Originali in HTML5 Canvas
- * Touch reattivo su iOS e Android, codice stanza semplice per 2P remoto,
- * 2P stesso schermo su Cyber Snake / Pulse Pong / Star Collector, 3 difficoltà.
+ * Willy's Arcade - 10 Giochi Originali in HTML5 Canvas
+ * - Partenza sempre in modalità FERMA ('READY')
+ * - 2P Remoto sincronizzato (avvio simultaneo + stato partita condiviso Host -> Guest)
+ * - 2P Stesso Schermo su Cyber Snake, Pulse Pong e Star Collector
  */
 const RetroGamesCatalog = [
     {
@@ -14,7 +15,7 @@ const RetroGamesCatalog = [
         supports2P: false,
         howToPlay: 'Muovi la navicella in basso e spara agli alieni in alto prima che scendano o ti colpiscano. Ogni ondata completata dà punti extra.',
         desc: 'Abbatti le ondate aliene evitando i colpi nemici.',
-        controlsHint: 'Touch: tasti Sinistra/Destra + Azione (o tocca a sinistra/destra sullo schermo) • PC: Frecce/A-D + Spazio'
+        controlsHint: 'Touch: Sinistra/Destra + Azione • PC: Frecce/A-D + Spazio'
     },
     {
         id: 'neon_breakout',
@@ -26,7 +27,7 @@ const RetroGamesCatalog = [
         supports2P: false,
         howToPlay: 'Fai rimbalzare la sfera sulla barra in basso per rompere tutti i blocchi in alto senza farla cadere sotto.',
         desc: 'Rompi tutti i blocchi colorati con la barra.',
-        controlsHint: 'Touch: tasti Sinistra/Destra o trascina/tocca sullo schermo • PC: Frecce/A-D'
+        controlsHint: 'Touch: Sinistra/Destra o tocca/trascina • PC: Frecce/A-D'
     },
     {
         id: 'cyber_snake',
@@ -50,7 +51,7 @@ const RetroGamesCatalog = [
         supports2P: false,
         howToPlay: 'Il personaggio salta verso l’alto: spostalo a sinistra o destra per atterrare sulle piattaforme verdi e salire più in alto possibile.',
         desc: 'Salta sulle piattaforme salendo verso l’alto.',
-        controlsHint: 'Touch: tasti Sinistra/Destra + Azione (o tocca lati schermo) • PC: Frecce/A-D + Spazio'
+        controlsHint: 'Touch: Sinistra/Destra + Azione • PC: Frecce/A-D + Spazio'
     },
     {
         id: 'asteroid_dodger',
@@ -74,7 +75,7 @@ const RetroGamesCatalog = [
         supports2P: false,
         howToPlay: 'Cambia corsia per evitare gli ostacoli rossi e tieni premuto Su o Azione per il turbo (più punti).',
         desc: 'Cambia corsia evitando il traffico e usa il turbo.',
-        controlsHint: 'Touch: Sinistra/Destra + Azione (turbo) • PC: Frecce Sinistra/Destra + Su/Spazio'
+        controlsHint: 'Touch: Sinistra/Destra + Azione (turbo) • PC: Frecce + Su/Spazio'
     },
     {
         id: 'pulse_pong',
@@ -121,7 +122,7 @@ const RetroGamesCatalog = [
         genre: 'Reflex Arcade',
         supports2P: false,
         howToPlay: 'Porta il mirino sul cerchio rosso e premi Azione prima che scada il tempo (25s).',
-        desc: 'Colpisci più bersagli possibile prima che scada il tempo.',
+        desc: 'Colpisci più bersagli possibili prima che scada il tempo.',
         controlsHint: 'Touch/PC: D-Pad/Frecce + Azione per colpire'
     }
 ];
@@ -146,58 +147,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     const btnToggleGuide = document.getElementById('btn-toggle-guide');
     const btnCloseGuide = document.getElementById('btn-close-guide');
 
-    // 2P Remoto con Codice Stanza Breve
     const remotePanel = document.getElementById('remote-panel');
     const roomCodeInput = document.getElementById('remote-room-code');
     const btnGenRoom = document.getElementById('btn-gen-room');
     const btnJoinRoom = document.getElementById('btn-join-room');
     const remoteStatusEl = document.getElementById('remote-conn-status');
-
-    let roomChannel = null;
-    let activeRoomCode = '';
-
-    function joinRoom(code) {
-        const clean = String(code || '').trim().toUpperCase();
-        if (!clean) {
-            if (remoteStatusEl) remoteStatusEl.innerHTML = 'Stato: <span class="warn">Inserisci o genera un codice</span>';
-            return;
-        }
-        if (roomChannel) roomChannel.close();
-        activeRoomCode = clean;
-        if (roomCodeInput) roomCodeInput.value = clean;
-        roomChannel = new BroadcastChannel(`retrolab_room_${clean}`);
-        roomChannel.onmessage = (ev) => {
-            const msg = ev.data || {};
-            if (msg.kind === 'input') {
-                if (msg.action && !p2.action) justPressed.p2Action = true;
-                if (msg.secondary && !p2.secondary) justPressed.p2Secondary = true;
-                p2.up = Boolean(msg.up);
-                p2.down = Boolean(msg.down);
-                p2.left = Boolean(msg.left);
-                p2.right = Boolean(msg.right);
-                p2.action = Boolean(msg.action);
-                p2.secondary = Boolean(msg.secondary);
-            }
-        };
-        roomChannel.postMessage({ kind: 'hello' });
-        if (remoteStatusEl) remoteStatusEl.innerHTML = `Stato: <span class="ok">✔ Stanza ${clean} attiva</span>`;
-    }
-
-    function sendRoomInput() {
-        if (playerMode === '2p_remote' && roomChannel && activeRoomCode) {
-            roomChannel.postMessage({
-                kind: 'input',
-                up: p1.up, down: p1.down, left: p1.left, right: p1.right,
-                action: p1.action, secondary: p1.secondary
-            });
-        }
-    }
-
-    btnGenRoom?.addEventListener('click', () => {
-        const num = Math.floor(1000 + Math.random() * 9000);
-        joinRoom(`RETRO-${num}`);
-    });
-    btnJoinRoom?.addEventListener('click', () => joinRoom(roomCodeInput?.value));
 
     const DIFFICULTIES = {
         easy: { label: 'FACILE', speedMul: 0.8, enemyMul: 0.75, scoreMul: 0.85 },
@@ -221,7 +175,159 @@ document.addEventListener('DOMContentLoaded', async () => {
         pause: false, restart: false
     };
 
-    // Sblocco audio immediato su iOS al primo tocco/click
+    // 2P Remoto sincronizzato
+    let roomChannel = null;
+    let activeRoomCode = '';
+    let remoteRole = 'host'; // 'host' | 'guest'
+    let guestConnected = false;
+    let syncTimer = 0;
+
+    function isRemoteGuest() {
+        return playerMode === '2p_remote' && Boolean(roomChannel && activeRoomCode && remoteRole === 'guest');
+    }
+
+    function isRemoteHost() {
+        return playerMode === '2p_remote' && Boolean(roomChannel && activeRoomCode && remoteRole === 'host');
+    }
+
+    function applyRemotePayload(msg) {
+        if (!msg || typeof msg !== 'object') return;
+
+        if (msg.kind === 'hello') {
+            guestConnected = true;
+            if (remoteRole === 'host' && activeRoomCode) {
+                roomChannel?.postMessage({
+                    kind: 'welcome',
+                    room: activeRoomCode,
+                    gameId: currentGameId,
+                    difficulty,
+                    mode,
+                    score,
+                    snap: engine?.getSnapshot?.() || null
+                });
+                if (remoteStatusEl) {
+                    remoteStatusEl.innerHTML = `Stato: <span class="ok">✔ Collegato (${activeRoomCode}) — Tu sei P1 (Host)</span>`;
+                }
+            }
+            return;
+        }
+
+        if (msg.kind === 'welcome') {
+            guestConnected = true;
+            if (remoteStatusEl) {
+                remoteStatusEl.innerHTML = `Stato: <span class="ok">✔ Collegato (${activeRoomCode}) — Tu sei P2 (Ospite)</span>`;
+            }
+            if (msg.gameId && msg.gameId !== currentGameId) {
+                loadGame(msg.gameId, true);
+            }
+            if (msg.mode) {
+                mode = msg.mode;
+                syncHud();
+            }
+            if (msg.snap && engine?.applySnapshot) {
+                engine.applySnapshot(msg.snap);
+            }
+            return;
+        }
+
+        if (msg.kind === 'start') {
+            if (mode === 'READY' || mode === 'PAUSED') {
+                mode = 'PLAYING';
+                pausedByGuide = false;
+                guidePanel?.classList.remove('open');
+                lastTs = performance.now();
+                syncHud();
+                unlockAndBeep(580, 'sine', 0.06, 0.03);
+            }
+            return;
+        }
+
+        if (msg.kind === 'restart') {
+            loadGame(msg.gameId || currentGameId, true);
+            return;
+        }
+
+        if (msg.kind === 'input') {
+            if (remoteRole === 'host') {
+                if (msg.action && !p2.action) justPressed.p2Action = true;
+                if (msg.secondary && !p2.secondary) justPressed.p2Secondary = true;
+                p2.up = Boolean(msg.up);
+                p2.down = Boolean(msg.down);
+                p2.left = Boolean(msg.left);
+                p2.right = Boolean(msg.right);
+                p2.action = Boolean(msg.action);
+                p2.secondary = Boolean(msg.secondary);
+                if (typeof engine?.onRemoteP2Input === 'function') {
+                    engine.onRemoteP2Input(p2);
+                }
+            }
+            return;
+        }
+
+        if (msg.kind === 'sync' && remoteRole === 'guest') {
+            if (msg.gameId && msg.gameId !== currentGameId) {
+                loadGame(msg.gameId, true);
+            }
+            if (typeof msg.score === 'number') {
+                score = msg.score;
+                if (score > bestScore) bestScore = score;
+            }
+            if (msg.mode && msg.mode !== mode) {
+                mode = msg.mode;
+            }
+            if (msg.snap && engine?.applySnapshot) {
+                engine.applySnapshot(msg.snap);
+            }
+            syncHud();
+        }
+    }
+
+    function joinRoom(code, asHost = false) {
+        const clean = String(code || '').trim().toUpperCase();
+        if (!clean) {
+            if (remoteStatusEl) remoteStatusEl.innerHTML = 'Stato: <span class="warn">Inserisci o genera un codice</span>';
+            return;
+        }
+        if (roomChannel) roomChannel.close();
+        activeRoomCode = clean;
+        remoteRole = asHost ? 'host' : 'guest';
+        guestConnected = false;
+        if (roomCodeInput) roomCodeInput.value = clean;
+
+        if ('BroadcastChannel' in window) {
+            roomChannel = new BroadcastChannel(`retrolab_room_${clean}`);
+            roomChannel.onmessage = (ev) => applyRemotePayload(ev.data);
+            roomChannel.postMessage({ kind: asHost ? 'open' : 'hello', room: clean });
+        }
+
+        if (remoteStatusEl) {
+            remoteStatusEl.innerHTML = asHost
+                ? `Stato: <span class="ok">Stanza ${clean} creata</span> — in attesa di P2`
+                : `Stato: <span class="ok">Entrato in ${clean}</span> — sincronizzato con P1`;
+        }
+    }
+
+    function sendRoomInput() {
+        if (playerMode !== '2p_remote' || !roomChannel || !activeRoomCode) return;
+        if (remoteRole === 'guest') {
+            roomChannel.postMessage({
+                kind: 'input',
+                up: p1.up,
+                down: p1.down,
+                left: p1.left,
+                right: p1.right,
+                action: p1.action,
+                secondary: p1.secondary
+            });
+        }
+    }
+
+    btnGenRoom?.addEventListener('click', () => {
+        const num = Math.floor(1000 + Math.random() * 9000);
+        joinRoom(`RETRO-${num}`, true);
+    });
+    btnJoinRoom?.addEventListener('click', () => joinRoom(roomCodeInput?.value, false));
+
     let audioCtx = null;
     function unlockAndBeep(freq = 440, type = 'square', dur = 0.045, vol = 0.03) {
         try {
@@ -230,7 +336,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 if (AC) audioCtx = new AC();
             }
             if (!audioCtx) return;
-            if (audioCtx.state === 'suspended') audioCtx.resume();
+            if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
             const osc = audioCtx.createOscillator();
             const gain = audioCtx.createGain();
             osc.type = type;
@@ -252,10 +358,22 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     let score = 0;
     let bestScore = 0;
-    let mode = 'PLAYING';
+    let mode = 'READY'; // 'READY' | 'PLAYING' | 'PAUSED' | 'GAMEOVER'
     let scoreSaved = false;
     let engine = null;
     let lastTs = 0;
+
+    function startActiveMatch() {
+        if (mode === 'READY') {
+            mode = 'PLAYING';
+            lastTs = performance.now();
+            syncHud();
+            unlockAndBeep(580, 'sine', 0.06, 0.03);
+            if (playerMode === '2p_remote' && roomChannel && activeRoomCode) {
+                roomChannel.postMessage({ kind: 'start', room: activeRoomCode });
+            }
+        }
+    }
 
     function getMeta() {
         return RetroGamesCatalog.find(g => g.id === currentGameId) || RetroGamesCatalog[0];
@@ -273,7 +391,13 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (hudScore) hudScore.textContent = score.toLocaleString('it-IT');
         if (hudBest) hudBest.textContent = bestScore.toLocaleString('it-IT');
         if (hudMode) {
-            const st = mode === 'PAUSED' ? ' • PAUSA' : mode === 'GAMEOVER' ? ' • GAME OVER' : '';
+            const st = mode === 'READY'
+                ? ' • FERMO'
+                : mode === 'PAUSED'
+                    ? ' • PAUSA'
+                    : mode === 'GAMEOVER'
+                        ? ' • GAME OVER'
+                        : '';
             hudMode.textContent = `${pTag} • ${d.label}${st}`;
         }
     }
@@ -320,6 +444,16 @@ document.addEventListener('DOMContentLoaded', async () => {
         mode = 'GAMEOVER';
         unlockAndBeep(145, 'sawtooth', 0.25, 0.045);
         syncHud();
+
+        if (isRemoteHost()) {
+            roomChannel?.postMessage({
+                kind: 'sync',
+                gameId: currentGameId,
+                mode: 'GAMEOVER',
+                score,
+                snap: engine?.getSnapshot?.() || null
+            });
+        }
 
         const meta = getMeta();
         if (!scoreSaved && typeof RetroStorage !== 'undefined' && score > 0) {
@@ -489,11 +623,21 @@ document.addEventListener('DOMContentLoaded', async () => {
         const cell = 18, cols = Math.floor(canvas.width / cell), rows = Math.floor(canvas.height / cell);
         let s1 = [{ x: 10, y: 12 }, { x: 9, y: 12 }, { x: 8, y: 12 }];
         let dir1 = { x: 1, y: 0 };
+        let nextDir1 = { x: 1, y: 0 };
         let s2 = [{ x: cols - 11, y: 12 }, { x: cols - 10, y: 12 }, { x: cols - 9, y: 12 }];
         let dir2 = { x: -1, y: 0 };
+        let nextDir2 = { x: -1, y: 0 };
         let timer = 0, step = 0.11 / d.enemyMul;
         const spawnFood = () => ({ x: Math.floor(Math.random() * cols), y: Math.floor(Math.random() * rows) });
         let foods = Array.from({ length: isTwoPlayers ? 5 : 2 }, spawnFood);
+
+        const queueDir = (currentDir, targetNext, inp) => {
+            if (inp.up && currentDir.y !== 1) return { x: 0, y: -1 };
+            if (inp.down && currentDir.y !== -1) return { x: 0, y: 1 };
+            if (inp.left && currentDir.x !== 1) return { x: -1, y: 0 };
+            if (inp.right && currentDir.x !== -1) return { x: 1, y: 0 };
+            return targetNext;
+        };
 
         const stepSnake = (snake, dir, otherSnake) => {
             const head = { x: snake[0].x + dir.x, y: snake[0].y + dir.y };
@@ -515,22 +659,29 @@ document.addEventListener('DOMContentLoaded', async () => {
         };
 
         return {
+            getSnapshot() {
+                return { s1, s2, foods };
+            },
+            applySnapshot(snap) {
+                if (snap?.s1) s1 = snap.s1;
+                if (snap?.s2) s2 = snap.s2;
+                if (snap?.foods) foods = snap.foods;
+            },
+            onRemoteP2Input(inp) {
+                nextDir2 = queueDir(dir2, nextDir2, inp);
+            },
             update(dt) {
-                if (p1.up && dir1.y !== 1) dir1 = { x: 0, y: -1 };
-                else if (p1.down && dir1.y !== -1) dir1 = { x: 0, y: 1 };
-                else if (p1.left && dir1.x !== 1) dir1 = { x: -1, y: 0 };
-                else if (p1.right && dir1.x !== -1) dir1 = { x: 1, y: 0 };
-
+                nextDir1 = queueDir(dir1, nextDir1, p1);
                 if (isTwoPlayers) {
-                    if (p2.up && dir2.y !== 1) dir2 = { x: 0, y: -1 };
-                    else if (p2.down && dir2.y !== -1) dir2 = { x: 0, y: 1 };
-                    else if (p2.left && dir2.x !== 1) dir2 = { x: -1, y: 0 };
-                    else if (p2.right && dir2.x !== -1) dir2 = { x: 1, y: 0 };
+                    nextDir2 = queueDir(dir2, nextDir2, p2);
                 }
 
                 timer += dt;
                 if (timer < step) return;
                 timer = 0;
+
+                dir1 = { ...nextDir1 };
+                if (isTwoPlayers) dir2 = { ...nextDir2 };
 
                 if (stepSnake(s1, dir1, isTwoPlayers ? s2 : null).dead) { finishGame(); return; }
                 if (isTwoPlayers && stepSnake(s2, dir2, s1).dead) { addPoints(300); finishGame(); }
@@ -706,6 +857,17 @@ document.addEventListener('DOMContentLoaded', async () => {
         let ptsP2 = 0;
 
         return {
+            getSnapshot() {
+                return { ly: pLeft.y, ry: pRight.y, bx: ball.x, by: ball.y, ptsP2 };
+            },
+            applySnapshot(snap) {
+                if (!snap) return;
+                if (typeof snap.ly === 'number') pLeft.y = snap.ly;
+                if (typeof snap.ry === 'number') pRight.y = snap.ry;
+                if (typeof snap.bx === 'number') ball.x = snap.bx;
+                if (typeof snap.by === 'number') ball.y = snap.by;
+                if (typeof snap.ptsP2 === 'number') ptsP2 = snap.ptsP2;
+            },
             update(dt) {
                 if (p1.up) pLeft.y -= pLeft.spd * dt;
                 if (p1.down) pLeft.y += pLeft.spd * dt;
@@ -756,6 +918,12 @@ document.addEventListener('DOMContentLoaded', async () => {
                 ctx.fillRect(pRight.x, pRight.y, pRight.w, pRight.h);
                 ctx.fillStyle = '#f8fafc';
                 ctx.beginPath(); ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2); ctx.fill();
+                if (isTwoPlayers) {
+                    ctx.fillStyle = '#cbd5e1';
+                    ctx.font = '14px Inter, sans-serif';
+                    ctx.textAlign = 'left';
+                    ctx.fillText(`P1: ${score}  |  P2: ${ptsP2} (vince a 1000)`, 16, 24);
+                }
             }
         };
     }
@@ -769,6 +937,16 @@ document.addEventListener('DOMContentLoaded', async () => {
         const makeStars = () => Array.from({ length: 6 }, () => ({ x: 50 + Math.random() * (canvas.width - 100), y: 50 + Math.random() * (canvas.height - 100), r: 10 }));
         let stars = makeStars();
         return {
+            getSnapshot() {
+                return { h1: { x: hero1.x, y: hero1.y }, h2: { x: hero2.x, y: hero2.y }, dr: { x: drone.x, y: drone.y }, stars };
+            },
+            applySnapshot(snap) {
+                if (!snap) return;
+                if (snap.h1) { hero1.x = snap.h1.x; hero1.y = snap.h1.y; }
+                if (snap.h2) { hero2.x = snap.h2.x; hero2.y = snap.h2.y; }
+                if (snap.dr) { drone.x = snap.dr.x; drone.y = snap.dr.y; }
+                if (snap.stars) stars = snap.stars;
+            },
             update(dt) {
                 const dash1 = justPressed.p1Action ? 65 : 0;
                 if (p1.left) hero1.x -= hero1.spd * dt + dash1;
@@ -929,7 +1107,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (remotePanel) remotePanel.classList.toggle('open', Boolean(meta.supports2P && playerMode === '2p_remote'));
     }
 
-    async function loadGame(gameId) {
+    async function loadGame(gameId, fromRemote = false) {
         currentGameId = FACTORIES[gameId] ? gameId : 'space_defender';
         pausedByGuide = false;
         guidePanel?.classList.remove('open');
@@ -937,13 +1115,17 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         score = 0;
         scoreSaved = false;
-        mode = 'PLAYING';
+        mode = 'READY';
         bestScore = typeof RetroStorage !== 'undefined' ? await RetroStorage.getBestScore(currentGameId) : 0;
         engine = FACTORIES[currentGameId]();
 
         document.querySelectorAll('.picker-btn').forEach(b => b.classList.toggle('active', b.dataset.game === currentGameId));
         syncHud();
         unlockAndBeep(520, 'sine', 0.06, 0.03);
+
+        if (!fromRemote && playerMode === '2p_remote' && roomChannel && activeRoomCode) {
+            roomChannel.postMessage({ kind: 'restart', room: activeRoomCode, gameId: currentGameId });
+        }
     }
 
     if (switcherEl) {
@@ -976,6 +1158,10 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(e.key)) e.preventDefault();
         const k = e.key.toLowerCase();
         const twoLocal = playerMode === '2p_local';
+
+        if (mode === 'READY' && (k === ' ' || k === 'z' || k === 'enter' || k === 'f' || k === 'l')) {
+            startActiveMatch();
+        }
 
         if (twoLocal) {
             if (k === 'w') p1.up = true;
@@ -1034,13 +1220,16 @@ document.addEventListener('DOMContentLoaded', async () => {
         sendRoomInput();
     });
 
-    // Touch nativo + Pointer combinati per massima reattività su iOS e Android
     const bindPad = (id, keyName, isSecondary = false) => {
         const el = document.getElementById(id);
         if (!el) return;
 
         const pressOn = (e) => {
             if (e.cancelable) e.preventDefault();
+            if (mode === 'READY' && keyName === 'action') {
+                startActiveMatch();
+                return;
+            }
             if (!p1[keyName]) {
                 if (keyName === 'action') justPressed.p1Action = true;
                 if (isSecondary) justPressed.p1Secondary = true;
@@ -1081,8 +1270,11 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
     });
 
-    // Tocco diretto sull'area di gioco per sinistra/destra o azione
     const handleCanvasTouch = (e) => {
+        if (mode === 'READY') {
+            startActiveMatch();
+            return;
+        }
         if (mode !== 'PLAYING') return;
         const t = e.touches?.[0] || e;
         const rect = canvas.getBoundingClientRect();
@@ -1124,9 +1316,11 @@ document.addEventListener('DOMContentLoaded', async () => {
         const aPressed = Boolean(b[0]?.pressed || b[2]?.pressed);
         if (aPressed && !p1.action) justPressed.p1Action = true;
         p1.action = aPressed;
+        if (aPressed && mode === 'READY') startActiveMatch();
         if (aPressed && mode === 'GAMEOVER') loadGame(currentGameId);
 
         if (b[9]?.pressed) justPressed.pause = true;
+        sendRoomInput();
     }
 
     restartBtn?.addEventListener('click', () => loadGame(currentGameId));
@@ -1145,11 +1339,38 @@ document.addEventListener('DOMContentLoaded', async () => {
             else if (mode === 'PAUSED') { mode = 'PLAYING'; pausedByGuide = false; guidePanel?.classList.remove('open'); lastTs = performance.now(); syncHud(); }
         }
 
-        if (mode === 'PLAYING' && engine) engine.update(dt);
+        // In 2P Remoto l'Host aggiorna il gioco e invia lo stato al Guest; il Guest riceve e disegna
+        if (mode === 'PLAYING' && engine && !isRemoteGuest()) {
+            engine.update(dt);
+        }
+
+        if (isRemoteHost() && mode === 'PLAYING') {
+            syncTimer += dt;
+            if (syncTimer >= 0.033) {
+                syncTimer = 0;
+                roomChannel?.postMessage({
+                    kind: 'sync',
+                    gameId: currentGameId,
+                    mode,
+                    score,
+                    snap: engine?.getSnapshot?.() || null
+                });
+            }
+        }
+
         if (engine) engine.draw();
 
         ctx.textAlign = 'center';
-        if (mode === 'PAUSED') {
+        if (mode === 'READY') {
+            ctx.fillStyle = 'rgba(5, 8, 17, 0.72)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = '#22d3ee';
+            ctx.font = '20px "Press Start 2P", monospace';
+            ctx.fillText('PRONTO', canvas.width / 2, canvas.height / 2 - 14);
+            ctx.fillStyle = '#f8fafc';
+            ctx.font = '15px Inter, sans-serif';
+            ctx.fillText('Tocca AZIONE o premi Spazio / Invio per iniziare', canvas.width / 2, canvas.height / 2 + 22);
+        } else if (mode === 'PAUSED') {
             ctx.fillStyle = 'rgba(5, 8, 17, 0.78)';
             ctx.fillRect(0, 0, canvas.width, canvas.height);
             ctx.fillStyle = '#fbbf24';

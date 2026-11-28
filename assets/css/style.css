@@ -676,10 +676,11 @@ table.scores-tbl { width: 100%; border-collapse: collapse; font-size: 0.85rem; t
 .footbar-inner { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
 
 /* Ottimizzazione forte su Telefono e Tablet (iOS e Android) */
+/* Sostituisci solo la media query @media (max-width: 900px) in assets/css/style.css */
 @media (max-width: 900px) {
     .page-main { padding: 0.75rem 0 1.8rem; }
     #game-canvas { max-height: 44vh; }
-    .emu-stage { height: 320px; }
+    .emu-stage { min-height: 360px; height: 52vh; }
     .hud-bar { font-size: 0.54rem; padding: 0.52rem 0.7rem; }
 }
 

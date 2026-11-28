@@ -1,5 +1,5 @@
 /**
- * RetroPlayer - Ottimizzato per mobile/tablet (iOS & Android) + PC
+ * RetroPlayer - Ottimizzato per iPad, iPhone, Android e PC
  */
 document.addEventListener('DOMContentLoaded', async () => {
     const consoleSelect = document.getElementById('console-select');
@@ -28,6 +28,17 @@ document.addEventListener('DOMContentLoaded', async () => {
         segaMD: { label: 'Mega Drive', core: 'genesis_plus_gx' }
     };
 
+    const KEY_TO_CODE = {
+        ArrowUp: 'ArrowUp',
+        ArrowDown: 'ArrowDown',
+        ArrowLeft: 'ArrowLeft',
+        ArrowRight: 'ArrowRight',
+        Enter: 'Enter',
+        Shift: 'ShiftLeft',
+        z: 'KeyZ',
+        x: 'KeyX'
+    };
+
     let items = [];
     let localFile = null;
     let localBytes = null;
@@ -35,19 +46,21 @@ document.addEventListener('DOMContentLoaded', async () => {
     let source = null;
     let blobUrl = null;
     let started = false;
+    let sharedAudioCtx = null;
 
     function unlockAudio() {
         try {
             const AC = window.AudioContext || window.webkitAudioContext;
-            if (AC) {
-                const ctx = new AC();
-                if (ctx.state === 'suspended') ctx.resume();
-                const buf = ctx.createBuffer(1, 1, 22050);
-                const src = ctx.createBufferSource();
-                src.buffer = buf;
-                src.connect(ctx.destination);
-                src.start(0);
+            if (!AC) return;
+            if (!sharedAudioCtx) sharedAudioCtx = new AC();
+            if (sharedAudioCtx.state === 'suspended') {
+                sharedAudioCtx.resume().catch(() => {});
             }
+            const buf = sharedAudioCtx.createBuffer(1, 1, 22050);
+            const src = sharedAudioCtx.createBufferSource();
+            src.buffer = buf;
+            src.connect(sharedAudioCtx.destination);
+            src.start(0);
         } catch (_) {}
     }
 
@@ -165,22 +178,36 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
     });
 
-    // Tasti touch esterni collegati alla tastiera virtuale/emulatore
+    // Tasti touch esterni collegati sia a window/document sia al canvas/iframe dell'emulatore
     document.querySelectorAll('[data-ekey]').forEach(btn => {
         const keyVal = btn.dataset.ekey;
+        const codeVal = KEY_TO_CODE[keyVal] || keyVal;
+
         const dispatchKey = (type) => (e) => {
             if (e.cancelable) e.preventDefault();
             unlockAudio();
             btn.classList.toggle('down', type === 'keydown');
-            const evObj = new KeyboardEvent(type, {
+
+            const targets = [window, document];
+            const emuCanvas = viewport?.querySelector('canvas');
+            const emuIframe = viewport?.querySelector('iframe');
+            if (emuCanvas) targets.push(emuCanvas);
+            if (emuIframe?.contentWindow) targets.push(emuIframe.contentWindow);
+
+            const init = {
                 key: keyVal,
-                code: keyVal.length === 1 ? `Key${keyVal.toUpperCase()}` : keyVal,
+                code: codeVal,
                 bubbles: true,
                 cancelable: true
+            };
+
+            targets.forEach(t => {
+                try {
+                    t.dispatchEvent(new KeyboardEvent(type, init));
+                } catch (_) {}
             });
-            window.dispatchEvent(evObj);
-            document.dispatchEvent(evObj);
         };
+
         btn.addEventListener('touchstart', dispatchKey('keydown'), { passive: false });
         btn.addEventListener('touchend', dispatchKey('keyup'), { passive: false });
         btn.addEventListener('touchcancel', dispatchKey('keyup'), { passive: false });
@@ -218,6 +245,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (gameDiv) {
             gameDiv.innerHTML = '';
             gameDiv.style.display = 'block';
+            gameDiv.style.width = '100%';
+            gameDiv.style.height = '100%';
         }
 
         window.EJS_player = '#game';
@@ -229,12 +258,22 @@ document.addEventListener('DOMContentLoaded', async () => {
         window.EJS_threads = false;
         window.EJS_language = 'en-US';
         window.EJS_virtualGamepadSettings = true;
+        window.EJS_onGameStart = () => {
+            unlockAudio();
+            if (gameDiv) {
+                gameDiv.style.display = 'block';
+                gameDiv.style.width = '100%';
+                gameDiv.style.height = '100%';
+            }
+            window.dispatchEvent(new Event('resize'));
+        };
 
         const sc = document.createElement('script');
         sc.src = `${CDN_BASE}loader.js`;
         sc.async = true;
         sc.onload = () => {
             infoEl.innerHTML = `<span class="ok">▶ In esecuzione:</span> <strong>${esc(label)}</strong> (${spec.label})`;
+            setTimeout(() => window.dispatchEvent(new Event('resize')), 400);
         };
         sc.onerror = () => {
             started = false;
