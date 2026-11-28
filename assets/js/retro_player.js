@@ -1,5 +1,5 @@
 /**
- * RetroPlayer - Lista ROM + File Locale (senza PS1) con comandi semplificati
+ * RetroPlayer - Ottimizzato per mobile/tablet (iOS & Android) + PC
  */
 document.addEventListener('DOMContentLoaded', async () => {
     const consoleSelect = document.getElementById('console-select');
@@ -35,6 +35,25 @@ document.addEventListener('DOMContentLoaded', async () => {
     let source = null;
     let blobUrl = null;
     let started = false;
+
+    function unlockAudio() {
+        try {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) {
+                const ctx = new AC();
+                if (ctx.state === 'suspended') ctx.resume();
+                const buf = ctx.createBuffer(1, 1, 22050);
+                const src = ctx.createBufferSource();
+                src.buffer = buf;
+                src.connect(ctx.destination);
+                src.start(0);
+            }
+        } catch (_) {}
+    }
+
+    ['touchstart', 'pointerdown', 'click'].forEach(ev => {
+        document.addEventListener(ev, unlockAudio, { passive: true });
+    });
 
     function esc(s) {
         return String(s)
@@ -91,7 +110,12 @@ document.addEventListener('DOMContentLoaded', async () => {
     } catch (_) {}
     fillList();
 
-    consoleSelect.addEventListener('change', fillList);
+    consoleSelect.addEventListener('change', () => {
+        fillList();
+        if (consoleSelect.value === 'n64') {
+            infoEl.innerHTML = '<span class="warn">⚠ N64 è molto pesante su telefono e tablet: consigliato su PC.</span>';
+        }
+    });
     romFilterInput?.addEventListener('input', fillList);
 
     romListSelect.addEventListener('change', async () => {
@@ -141,7 +165,32 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
     });
 
+    // Tasti touch esterni collegati alla tastiera virtuale/emulatore
+    document.querySelectorAll('[data-ekey]').forEach(btn => {
+        const keyVal = btn.dataset.ekey;
+        const dispatchKey = (type) => (e) => {
+            if (e.cancelable) e.preventDefault();
+            unlockAudio();
+            btn.classList.toggle('down', type === 'keydown');
+            const evObj = new KeyboardEvent(type, {
+                key: keyVal,
+                code: keyVal.length === 1 ? `Key${keyVal.toUpperCase()}` : keyVal,
+                bubbles: true,
+                cancelable: true
+            });
+            window.dispatchEvent(evObj);
+            document.dispatchEvent(evObj);
+        };
+        btn.addEventListener('touchstart', dispatchKey('keydown'), { passive: false });
+        btn.addEventListener('touchend', dispatchKey('keyup'), { passive: false });
+        btn.addEventListener('touchcancel', dispatchKey('keyup'), { passive: false });
+        btn.addEventListener('pointerdown', dispatchKey('keydown'));
+        btn.addEventListener('pointerup', dispatchKey('keyup'));
+        btn.addEventListener('pointercancel', dispatchKey('keyup'));
+    });
+
     function launch() {
+        unlockAudio();
         if (started) {
             window.location.reload();
             return;

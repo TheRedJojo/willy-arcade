@@ -2,8 +2,8 @@
 <html lang="it">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>WILLYS ARCADE!</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WILLY'S ARCADE!</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Press+Start+2P&display=swap" rel="stylesheet">
@@ -28,7 +28,7 @@
     <section class="sec">
         <div class="sec-head">
             <h1 class="sec-title"><span class="c-coral">//</span> Retro Emulator</h1>
-            <span class="pill">Comandi Semplici • Mobile &amp; Controller</span>
+            <span class="pill">Pad Touch • Audio iOS • Controller</span>
         </div>
 
         <div class="emu-bar">
@@ -39,7 +39,7 @@
                     <option value="gba">Game Boy Advance</option>
                     <option value="nes">NES</option>
                     <option value="snes">SNES</option>
-                    <option value="n64">Nintendo 64</option>
+                    <option value="n64">Nintendo 64 (pesante su mobile)</option>
                     <option value="segaMD">Mega Drive</option>
                 </select>
             </div>
@@ -71,24 +71,35 @@
             </div>
         </div>
 
-        <div class="box" style="margin-bottom: 1rem;">
-            <div class="note-line" style="margin-bottom: 0.45rem;">
-                <strong>Comandi semplificati:</strong>
-                <strong>Frecce</strong> = Muovi • <strong>Z</strong> = B (salto/azione) • <strong>X</strong> = A (spara/conferma) • <strong>Invio</strong> = Start • <strong>Shift</strong> = Select.
-                Su <strong>telefono/tablet</strong> appare il pad touch; puoi collegare un <strong>controller Bluetooth/USB</strong>.
-            </div>
-            <div class="box-foot" style="margin-top: 0.4rem; padding-top: 0.55rem;">
-                <div id="rom-info-status" class="note-line">Pronto. Seleziona una ROM o carica un file locale.</div>
-                <div id="rom-hash-status" class="note-line">SHA-256: <code>---</code></div>
-            </div>
-        </div>
-
         <div id="emulator-viewport" class="emu-stage" aria-live="polite">
             <div id="emulator-placeholder" class="emu-idle">
                 <h3>Emulatore Pronto</h3>
-                <p>Ruota il telefono in orizzontale per giocare più largo. Tutto gira in locale nel tuo browser.</p>
+                <p>Su iPhone/iPad tocca lo schermo o un tasto per sbloccare l'audio. Evita N64 su telefono/tablet: è molto pesante.</p>
             </div>
             <div id="game" style="width: 100%; height: 100%; display: none;"></div>
+        </div>
+
+        <!-- Pad Touch aggiuntivo sempre disponibile su mobile/tablet -->
+        <div class="pad-deck" style="margin-top: 0.7rem;" aria-label="Comandi touch emulatore">
+            <div class="dpad">
+                <button type="button" data-ekey="ArrowUp" class="pad-key d-up" aria-label="Su">▲</button>
+                <button type="button" data-ekey="ArrowLeft" class="pad-key d-left" aria-label="Sinistra">◀</button>
+                <button type="button" data-ekey="ArrowDown" class="pad-key d-down" aria-label="Giù">▼</button>
+                <button type="button" data-ekey="ArrowRight" class="pad-key d-right" aria-label="Destra">▶</button>
+            </div>
+            <div class="pad-btns">
+                <button type="button" data-ekey="Shift" class="pad-key">SELECT</button>
+                <button type="button" data-ekey="Enter" class="pad-key">START</button>
+                <button type="button" data-ekey="z" class="pad-key">B</button>
+                <button type="button" data-ekey="x" class="pad-key pad-key-go">A</button>
+            </div>
+        </div>
+
+        <div class="box" style="margin-top: 0.7rem;">
+            <div class="box-foot" style="margin-top: 0; padding-top: 0; border-top: none;">
+                <div id="rom-info-status" class="note-line">Pronto. Seleziona una ROM o carica un file locale.</div>
+                <div id="rom-hash-status" class="note-line">SHA-256: <code>---</code></div>
+            </div>
         </div>
     </section>
 </main>

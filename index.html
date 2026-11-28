@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>WILLYS ARCADE!</title>
+  <title>WILLY'S ARCADE!</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Press+Start+2P&display=swap" rel="stylesheet">
@@ -27,7 +27,7 @@
 <main class="wrap page-main">
   <section class="hero-box">
     <div class="hero-badge">WILLY'S ARCADE! | FREE GAMES &amp; OLD CONSOLES EMULATOR</div>
-    <h1 class="hero-h1">RETROLAB <span class="c-cyan">ARCADE</span></h1>
+    <h1 class="hero-h1">WILLY'S <span class="c-cyan">ARCADE</span></h1>
     <p class="hero-p">
       Gioca subito a <strong>10 giochi originali</strong> o avvia i classici sull'<strong>Emulatore Retro</strong>.
       Comandi chiari per <strong>tastiera, touch su telefono/tablet e controller Bluetooth/USB</strong>.
@@ -40,7 +40,7 @@
 
   <section class="sec" aria-labelledby="sec-originals">
     <div class="sec-head">
-      <h2 id="sec-originals" class="sec-title"><span class="c-cyan">//</span>GIOCHI ORIGINALI</h2>
+      <h2 id="sec-originals" class="sec-title"><span class="c-cyan">//</span> GIOCHI ORIGINALI</h2>
       <span class="pill">I CLASSICI</span>
     </div>
     <div id="originals-grid" class="cards-grid"></div>
@@ -108,7 +108,7 @@
 
 <footer class="footbar">
   <div class="wrap footbar-inner">
-    <p>RetroLab Arcade — Static Web Edition.</p>
+    <p>Willy's Arcade — Static Web Edition.</p>
     <p>Compatibile con PC, tablet, smartphone e controller wireless/USB.</p>
   </div>
 </footer>
@@ -138,26 +138,26 @@
           const best = gameScores.length ? Math.max(...gameScores.map(s => s.score)) : 0;
           const isFav = state.data.favorites.includes(g.id);
           return `
-                            <article class="g-card">
-                                <div class="g-banner" style="background: ${g.bg};">
-                                    <span class="g-badge">${g.tag}</span>
-                                    <span>${g.icon}</span>
-                                </div>
-                                <div class="g-body">
-                                    <h3 class="g-name">${g.name}</h3>
-                                    <p class="g-desc">${g.desc}</p>
-                                    <div class="g-keys"><strong>Comandi:</strong> ${g.controlsHint}</div>
-                                    <div class="g-meta">
-                                        <span>${g.genre}</span>
-                                        <span>Record: ${best.toLocaleString('it-IT')}</span>
-                                    </div>
-                                    <div class="g-btns">
-                                        <a href="./play_original.html?game=${g.id}" class="btn btn-cyan btn-grow">Gioca</a>
-                                        <button type="button" class="btn btn-star ${isFav ? 'on' : ''}" data-fav="${g.id}" aria-label="Preferito">${isFav ? '★' : '☆'}</button>
-                                    </div>
-                                </div>
-                            </article>
-                        `;
+            <article class="g-card">
+              <div class="g-banner" style="background: ${g.bg};">
+                <span class="g-badge">${g.tag}</span>
+                <span>${g.icon}</span>
+              </div>
+              <div class="g-body">
+                <h3 class="g-name">${g.name}</h3>
+                <p class="g-desc">${g.desc}</p>
+                <div class="g-keys"><strong>Comandi:</strong> ${g.controlsHint}</div>
+                <div class="g-meta">
+                  <span>${g.genre}</span>
+                  <span>Record: ${best.toLocaleString('it-IT')}</span>
+                </div>
+                <div class="g-btns">
+                  <a href="./play_original.html?game=${g.id}" class="btn btn-cyan btn-grow">Gioca</a>
+                  <button type="button" class="btn btn-star ${isFav ? 'on' : ''}" data-fav="${g.id}" aria-label="Preferito">${isFav ? '★' : '☆'}</button>
+                </div>
+              </div>
+            </article>
+          `;
         }).join('');
 
         grid.querySelectorAll('[data-fav]').forEach(btn => {
@@ -176,14 +176,14 @@
           tbody.innerHTML = `<tr><td colspan="5" class="tbl-empty">Nessun punteggio salvato ancora. Avvia uno dei 10 giochi!</td></tr>`;
         } else {
           tbody.innerHTML = top.map((row, i) => `
-                            <tr>
-                                <td><strong>#${i + 1}</strong></td>
-                                <td>${row.gameName}</td>
-                                <td class="c-cyan"><strong>${row.score.toLocaleString('it-IT')}</strong></td>
-                                <td>${new Date(row.timestamp).toLocaleDateString('it-IT')}</td>
-                                <td><code>${(row.hash || state.digest).slice(0, 14)}...</code></td>
-                            </tr>
-                        `).join('');
+            <tr>
+              <td><strong>#${i + 1}</strong></td>
+              <td>${row.gameName}</td>
+              <td class="c-cyan"><strong>${row.score.toLocaleString('it-IT')}</strong></td>
+              <td>${new Date(row.timestamp).toLocaleDateString('it-IT')}</td>
+              <td><code>${(row.hash || state.digest).slice(0, 14)}...</code></td>
+            </tr>
+          `).join('');
         }
       }
     };
@@ -195,7 +195,7 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `retrolab-scores-${Date.now()}.json`;
+      a.download = `willys-arcade-scores-${Date.now()}.json`;
       a.click();
       URL.revokeObjectURL(url);
     });
