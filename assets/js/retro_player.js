@@ -1,5 +1,6 @@
 /**
- * RetroPlayer - Ottimizzato per iPad, iPhone, Android e PC
+ * RetroPlayer - Beta 1.0
+ * Ottimizzato per iPad, iPhone, Android e PC.
  */
 document.addEventListener('DOMContentLoaded', async () => {
     const consoleSelect = document.getElementById('console-select');
@@ -46,26 +47,24 @@ document.addEventListener('DOMContentLoaded', async () => {
     let source = null;
     let blobUrl = null;
     let started = false;
-    let sharedAudioCtx = null;
+    let audioUnlocked = false;
 
-    function unlockAudio() {
+    function unlockAudioOnce() {
+        if (audioUnlocked) return;
         try {
             const AC = window.AudioContext || window.webkitAudioContext;
             if (!AC) return;
-            if (!sharedAudioCtx) sharedAudioCtx = new AC();
-            if (sharedAudioCtx.state === 'suspended') {
-                sharedAudioCtx.resume().catch(() => {});
+            const ctx = new AC();
+            if (ctx.state === 'suspended') {
+                ctx.resume().then(() => { audioUnlocked = true; }).catch(() => {});
+            } else {
+                audioUnlocked = true;
             }
-            const buf = sharedAudioCtx.createBuffer(1, 1, 22050);
-            const src = sharedAudioCtx.createBufferSource();
-            src.buffer = buf;
-            src.connect(sharedAudioCtx.destination);
-            src.start(0);
         } catch (_) {}
     }
 
     ['touchstart', 'pointerdown', 'click'].forEach(ev => {
-        document.addEventListener(ev, unlockAudio, { passive: true });
+        document.addEventListener(ev, unlockAudioOnce, { passive: true });
     });
 
     function esc(s) {
@@ -178,14 +177,13 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
     });
 
-    // Tasti touch esterni collegati sia a window/document sia al canvas/iframe dell'emulatore
     document.querySelectorAll('[data-ekey]').forEach(btn => {
         const keyVal = btn.dataset.ekey;
         const codeVal = KEY_TO_CODE[keyVal] || keyVal;
 
         const dispatchKey = (type) => (e) => {
             if (e.cancelable) e.preventDefault();
-            unlockAudio();
+            unlockAudioOnce();
             btn.classList.toggle('down', type === 'keydown');
 
             const targets = [window, document];
@@ -194,17 +192,9 @@ document.addEventListener('DOMContentLoaded', async () => {
             if (emuCanvas) targets.push(emuCanvas);
             if (emuIframe?.contentWindow) targets.push(emuIframe.contentWindow);
 
-            const init = {
-                key: keyVal,
-                code: codeVal,
-                bubbles: true,
-                cancelable: true
-            };
-
+            const init = { key: keyVal, code: codeVal, bubbles: true, cancelable: true };
             targets.forEach(t => {
-                try {
-                    t.dispatchEvent(new KeyboardEvent(type, init));
-                } catch (_) {}
+                try { t.dispatchEvent(new KeyboardEvent(type, init)); } catch (_) {}
             });
         };
 
@@ -217,7 +207,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
 
     function launch() {
-        unlockAudio();
+        unlockAudioOnce();
         if (started) {
             window.location.reload();
             return;
@@ -258,22 +248,13 @@ document.addEventListener('DOMContentLoaded', async () => {
         window.EJS_threads = false;
         window.EJS_language = 'en-US';
         window.EJS_virtualGamepadSettings = true;
-        window.EJS_onGameStart = () => {
-            unlockAudio();
-            if (gameDiv) {
-                gameDiv.style.display = 'block';
-                gameDiv.style.width = '100%';
-                gameDiv.style.height = '100%';
-            }
-            window.dispatchEvent(new Event('resize'));
-        };
+        window.EJS_mobileControls = true;
 
         const sc = document.createElement('script');
         sc.src = `${CDN_BASE}loader.js`;
         sc.async = true;
         sc.onload = () => {
             infoEl.innerHTML = `<span class="ok">▶ In esecuzione:</span> <strong>${esc(label)}</strong> (${spec.label})`;
-            setTimeout(() => window.dispatchEvent(new Event('resize')), 400);
         };
         sc.onerror = () => {
             started = false;

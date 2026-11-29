@@ -381,6 +381,17 @@ body {
 
 .g-btns { display: flex; gap: 0.45rem; }
 
+.g-banner {
+    padding: 0;
+}
+
+.g-banner-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
 /* Pannelli & Tabella */
 .box {
     background: var(--bg-card);
@@ -461,31 +472,6 @@ table.scores-tbl { width: 100%; border-collapse: collapse; font-size: 0.85rem; t
     color: var(--cyan);
 }
 
-/* Pannello Remoto Semplificato */
-.remote-box {
-    width: 100%;
-    max-width: 880px;
-    background: var(--bg-card);
-    border: 1px dashed var(--line-glow);
-    border-radius: var(--r-md);
-    padding: 0.85rem 1rem;
-    display: none;
-    flex-direction: column;
-    gap: 0.55rem;
-}
-.remote-box.open { display: flex; }
-.remote-row { display: flex; gap: 0.45rem; flex-wrap: wrap; align-items: center; }
-.remote-input {
-    padding: 0.44rem 0.65rem;
-    border-radius: 8px;
-    border: 1px solid var(--line);
-    background: var(--bg-field);
-    color: var(--ink);
-    font-family: monospace;
-    font-size: 0.84rem;
-    max-width: 190px;
-}
-
 /* Spiegazione nella Pagina */
 .guide-modal {
     width: 100%;
@@ -542,11 +528,32 @@ table.scores-tbl { width: 100%; border-collapse: collapse; font-size: 0.85rem; t
     width: 100%;
     height: auto;
     max-height: 56vh;
-    touch-action: none;
-    overscroll-behavior: contain;
 }
 
-/* Pad Touch / Mouse - Leggero e Reattivo */
+.mobile-pc-notice {
+    display: none;
+    width: 100%;
+    max-width: 880px;
+    background: linear-gradient(155deg, var(--bg-card), var(--bg-card-hi));
+    border: 1px solid var(--line-glow);
+    border-radius: var(--r-md);
+    padding: 1.5rem 1.15rem;
+    text-align: center;
+}
+
+.mobile-pc-notice h2 {
+    font-size: 1.05rem;
+    color: var(--cyan);
+    margin-bottom: 0.5rem;
+}
+
+.mobile-pc-notice p {
+    color: var(--ink-soft);
+    font-size: 0.9rem;
+    margin-bottom: 1rem;
+}
+
+/* Pad Touch Emulatore */
 .pad-deck {
     width: 100%;
     max-width: 880px;
@@ -675,19 +682,28 @@ table.scores-tbl { width: 100%; border-collapse: collapse; font-size: 0.85rem; t
 }
 .footbar-inner { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
 
-/* Ottimizzazione forte su Telefono e Tablet (iOS e Android) */
-/* Sostituisci solo la media query @media (max-width: 900px) in assets/css/style.css */
+/* Mobile / Tablet: Giochi Originali solo PC, Emulatore ben visibile */
 @media (max-width: 900px) {
     .page-main { padding: 0.75rem 0 1.8rem; }
-    #game-canvas { max-height: 44vh; }
     .emu-stage { min-height: 360px; height: 52vh; }
     .hud-bar { font-size: 0.54rem; padding: 0.52rem 0.7rem; }
 }
 
+@media (max-width: 820px), (pointer: coarse) {
+    body.pc-only-originals .screen-frame,
+    body.pc-only-originals .match-toolbar,
+    body.pc-only-originals .hud-bar,
+    body.pc-only-originals #guide-panel {
+        display: none !important;
+    }
+    body.pc-only-originals .mobile-pc-notice {
+        display: block;
+    }
+}
+
 @media (max-width: 600px) {
     .hero-box { padding: 1.4rem 0.9rem; margin-bottom: 1.4rem; }
-    #game-canvas { max-height: 38vh; }
-    .emu-stage { height: 265px; }
+    .emu-stage { min-height: 280px; height: 42vh; }
     .dpad {
         grid-template-columns: repeat(3, 54px);
         grid-template-rows: repeat(2, 50px);

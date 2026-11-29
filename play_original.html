@@ -3,31 +3,41 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>WILLY'S ARCADE!</title>
+    <title>Giochi Originali (PC) | WILLY'S ARCADE!</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Press+Start+2P&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="./assets/css/style.css">
 </head>
-<body>
+<body class="pc-only-originals" style="background-image: url('./assets/img/back.png');">
 <header class="topbar">
     <div class="wrap topbar-inner">
         <a href="./index.html" class="logo">
-            <span class="logo-icon" aria-hidden="true">🎮</span>
+            <span class="logo-icon" aria-hidden="true">💫</span>
             <span>WILLY'S <span class="c-cyan">ARCADE</span></span>
         </a>
         <nav class="nav" aria-label="Navigazione principale">
-            <a href="./index.html" class="nav-a active">Home</a>
-            <a href="./play_original.html" class="nav-a">Giochi</a>
+            <a href="./index.html" class="nav-a">Home</a>
+            <a href="./play_original.html" class="nav-a active">Giochi PC</a>
             <a href="./play_retro.html" class="nav-a">Emulatore</a>
         </nav>
     </div>
 </header>
 
 <main class="wrap page-main">
-    <div id="game-switcher" class="picker-bar" role="tablist" aria-label="Seleziona gioco"></div>
-
     <div class="play-stage">
+        <div class="mobile-pc-notice">
+            <h2>Giochi Originali disponibili solo su PC</h2>
+            <p>
+                I giochi originali in HTML5 sono pensati per tastiera e controller su computer.
+                Su telefono o tablet puoi usare l'<strong>Emulatore Retro</strong>.
+            </p>
+            <div class="hero-actions">
+                <a href="./play_retro.html" class="btn btn-coral">Apri Emulatore</a>
+                <a href="./index.html" class="btn btn-line">Torna alla Home</a>
+            </div>
+        </div>
+
         <div class="match-toolbar">
             <div class="seg-group" role="group" aria-label="Difficoltà">
                 <span class="seg-label">Difficoltà:</span>
@@ -40,13 +50,11 @@
                 <span class="seg-label">Giocatori:</span>
                 <button type="button" class="seg-btn active" data-pmode="1p">1P</button>
                 <button type="button" class="seg-btn" id="btn-mode-2p" data-pmode="2p_local">2P Stesso Schermo</button>
-                <button type="button" class="seg-btn" id="btn-mode-remote" data-pmode="2p_remote">2P Remoto</button>
             </div>
 
             <button type="button" id="btn-toggle-guide" class="btn btn-line btn-sm">📖 Come si gioca</button>
         </div>
 
-        <!-- Spiegazione nella pagina con pausa automatica -->
         <div id="guide-panel" class="guide-modal" role="region" aria-label="Spiegazione del gioco">
             <div class="guide-top">
                 <div id="guide-title" class="guide-title">Come si gioca</div>
@@ -56,51 +64,23 @@
             <p id="guide-controls" class="note-line"><strong>Comandi:</strong> Caricamento...</p>
         </div>
 
-        <!-- 2P Remoto semplice: codice stanza breve -->
-        <div id="remote-panel" class="remote-box" role="region" aria-label="2P Remoto">
-            <div class="note-line">
-                <strong>2P Remoto Semplice:</strong> Crea un <strong>Codice Stanza</strong> (es. <code>RETRO-4821</code>) e inserisci lo stesso codice sull'altro dispositivo/scheda per collegarti subito.
-            </div>
-            <div class="remote-row">
-                <button type="button" id="btn-gen-room" class="btn btn-cyan btn-sm">Genera Codice</button>
-                <input type="text" id="remote-room-code" class="remote-input" maxlength="16" placeholder="Es. RETRO-4821">
-                <button type="button" id="btn-join-room" class="btn btn-coral btn-sm">Entra nella Stanza</button>
-                <span id="remote-conn-status" class="note-line">Stato: <code>non connesso</code></span>
-            </div>
-        </div>
-
         <div class="hud-bar" role="status" aria-live="polite">
             <div>GIOCO: <span id="hud-game">Space Defender</span></div>
             <div>SCORE: <span id="hud-score">0</span></div>
             <div>BEST: <span id="hud-best">0</span></div>
-            <div>MODO: <span id="hud-mode">1P • NORMALE</span></div>
+            <div>MODO: <span id="hud-mode">1P • NORMALE • FERMO</span></div>
         </div>
 
         <div class="screen-frame">
             <canvas id="game-canvas" width="880" height="480" aria-label="Schermo di gioco"></canvas>
         </div>
 
-        <!-- Pad Touch / Mouse sempre pronto e reattivo -->
-        <div class="pad-deck" aria-label="Comandi touch">
-            <div class="dpad">
-                <button type="button" id="pad-up" class="pad-key d-up" aria-label="Su">▲</button>
-                <button type="button" id="pad-left" class="pad-key d-left" aria-label="Sinistra">◀</button>
-                <button type="button" id="pad-down" class="pad-key d-down" aria-label="Giù">▼</button>
-                <button type="button" id="pad-right" class="pad-key d-right" aria-label="Destra">▶</button>
-            </div>
-
-            <div class="pad-btns">
-                <button type="button" id="pad-b" class="pad-key" aria-label="Pausa o Azione B">PAUSA / B</button>
-                <button type="button" id="pad-a" class="pad-key pad-key-go" aria-label="Azione A">AZIONE</button>
-            </div>
-        </div>
-
         <div class="box" style="width: 100%; max-width: 880px;">
             <div id="game-save-status" class="note-line">
-                Touch: usa i tasti qui sopra o tocca/trascina sullo schermo • PC: <strong>Frecce/WASD</strong> + <strong>Spazio/Z</strong> • <strong>2P Stesso Schermo</strong>: P1 <strong>WASD+F</strong>, P2 <strong>Frecce+L</strong>
+                PC: <strong>Frecce / WASD</strong> + <strong>Spazio / Z</strong> • <strong>2P Stesso Schermo</strong>: P1 <strong>WASD + F</strong>, P2 <strong>Frecce + L</strong>
             </div>
             <div class="box-foot" style="margin-top: 0.6rem; padding-top: 0.6rem;">
-                <span class="note-line">Premi <strong>Come si gioca</strong> per mettere in pausa e leggere le regole.</span>
+                <span class="note-line">Ogni partita inizia in <strong>PRONTO</strong>: premi <strong>Spazio</strong> o <strong>Invio</strong> per avviare.</span>
                 <div class="g-btns">
                     <button type="button" id="btn-restart-game" class="btn btn-cyan btn-sm">Nuova Partita</button>
                     <a href="./index.html" class="btn btn-line btn-sm">Catalogo</a>
@@ -112,7 +92,7 @@
 
 <footer class="footbar">
     <div class="wrap footbar-inner">
-        <p>RetroLab Arcade — Ottimizzato per mobile, tablet e PC.</p>
+        <p>Willy's Arcade — Beta 1.0</p>
         <p>Salvataggi locali automatici.</p>
     </div>
 </footer>

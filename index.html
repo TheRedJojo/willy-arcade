@@ -3,13 +3,13 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>WILLY'S ARCADE!</title>
+  <title>WILLY'S ARCADE! — Beta 1.0</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Press+Start+2P&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./assets/css/style.css">
 </head>
-<body>
+<body style="background-image: url('./assets/img/back.png');">
 <header class="topbar">
   <div class="wrap topbar-inner">
     <a href="./index.html" class="logo">
@@ -18,7 +18,7 @@
     </a>
     <nav class="nav" aria-label="Navigazione principale">
       <a href="./index.html" class="nav-a active">Home</a>
-      <a href="./play_original.html" class="nav-a">Giochi</a>
+      <a href="./play_original.html" class="nav-a">Giochi PC</a>
       <a href="./play_retro.html" class="nav-a">Emulatore</a>
     </nav>
   </div>
@@ -26,44 +26,50 @@
 
 <main class="wrap page-main">
   <section class="hero-box">
-    <div class="hero-badge">WILLY'S ARCADE! | FREE GAMES &amp; OLD CONSOLES EMULATOR</div>
+    <div class="hero-badge">BETA 1.0.0 • WILLY'S ARCADE</div>
     <h1 class="hero-h1">WILLY'S <span class="c-cyan">ARCADE</span></h1>
     <p class="hero-p">
-      Gioca subito a <strong>10 giochi originali</strong> o avvia i classici sull'<strong>Emulatore Retro</strong>.
-      Comandi chiari per <strong>tastiera, touch su telefono/tablet e controller Bluetooth/USB</strong>.
+       <strong>Single Player</strong> | <strong>Coop Games</strong> | <strong>Emulatori</strong>
     </p>
     <div class="hero-actions">
-      <a href="./play_original.html?game=space_defender" class="btn btn-cyan">GIOCA ORA</a>
-      <a href="./play_retro.html" class="btn btn-coral">CONSOLE RETRO</a>
+      <a href="./play_original.html?game=space_defender" class="btn btn-cyan">GIOCHI(PC)</a>
+      <a href="./play_retro.html" class="btn btn-coral">EMULATORE RETRO</a>
     </div>
   </section>
 
-  <section class="sec" aria-labelledby="sec-originals">
+  <section class="sec" aria-labelledby="sec-single">
     <div class="sec-head">
-      <h2 id="sec-originals" class="sec-title"><span class="c-cyan">//</span> GIOCHI ORIGINALI</h2>
-      <span class="pill">I CLASSICI</span>
+      <h2 id="sec-single" class="sec-title"><span class="c-cyan">//</span> Single Player</h2>
+      <span class="pill">1G • 6 GIOCHI</span>
     </div>
-    <div id="originals-grid" class="cards-grid"></div>
+    <div id="singleplayer-grid" class="cards-grid"></div>
+  </section>
+
+  <section class="sec" aria-labelledby="sec-coop">
+    <div class="sec-head">
+      <h2 id="sec-coop" class="sec-title"><span class="c-gold">//</span> Coop Games</h2>
+      <span class="pill">1-2G • 4 GIOCHI</span>
+    </div>
+    <div id="coop-grid" class="cards-grid"></div>
   </section>
 
   <section class="sec" aria-labelledby="sec-emu">
     <div class="sec-head">
-      <h2 id="sec-emu" class="sec-title"><span class="c-coral">//</span> EMULATORE RETRO'</h2>
-      <span class="pill">30+ GIOCHI RETRO'</span>
+      <h2 id="sec-emu" class="sec-title"><span class="c-coral">//</span> Emulatore Retro'</h2>
+      <span class="pill">PC • IOS • ANDROID</span>
     </div>
     <div class="cards-grid">
       <article class="g-card">
-        <div class="g-banner" style="background: linear-gradient(135deg, #172554, #312e81);">
+        <div class="g-banner" style="background-image: url('./assets/img/emu.jpeg');">
           <span class="g-badge">MULTI-CONSOLE</span>
-          <span>🎮 👾</span>
         </div>
         <div class="g-body">
           <h3 class="g-name">Emulatore Console Retro</h3>
           <p class="g-desc">
-            Avvia i giochi già in catalogo o carica una ROM dal tuo telefono/PC (GB, GBC, GBA, NES, SNES, N64, Mega Drive).
+            Avvia i giochi dal catalogo o carica una ROM locale (GB, GBC, GBA, NES, SNES, N64, Mega Drive).
           </p>
           <div class="g-keys">
-            <strong>Comandi:</strong> Frecce/D-Pad + Z/X • Controller Bluetooth/USB + Pad Touch
+            <strong>Comandi:</strong> Tastiera / Controller / Pad Touch • N64 consigliato su PC
           </div>
           <div class="g-btns">
             <a href="./play_retro.html" class="btn btn-coral btn-grow">Apri Emulatore</a>
@@ -108,8 +114,8 @@
 
 <footer class="footbar">
   <div class="wrap footbar-inner">
-    <p>Willy's Arcade — Static Web Edition.</p>
-    <p>Compatibile con PC, tablet, smartphone e controller wireless/USB.</p>
+    <p>Willy's Arcade — Beta 1.0</p>
+    <p>Giochi originali su PC • Emulatore su PC, tablet e smartphone.</p>
   </div>
 </footer>
 
@@ -117,9 +123,44 @@
 <script src="./assets/js/original_games.js"></script>
 <script>
   document.addEventListener('DOMContentLoaded', async () => {
-    const grid = document.getElementById('originals-grid');
+    const singleGrid = document.getElementById('singleplayer-grid');
+    const coopGrid = document.getElementById('coop-grid');
     const tbody = document.getElementById('scoreboard-body');
     const statusEl = document.getElementById('crypto-status');
+
+    const renderCards = (targetEl, list, state) => {
+
+      if (!targetEl) return;
+      targetEl.innerHTML = list.map(g => {
+        const gameScores = state.data.scores.filter(s => s.gameId === g.id);
+        const best = gameScores.length ? Math.max(...gameScores.map(s => s.score)) : 0;
+        const isFav = state.data.favorites.includes(g.id);
+        const bannerContent = g.img
+                ? `<img src="${g.img}" alt="${g.name}" class="g-banner-img">`
+                : `<span>${g.icon}</span>`;
+        return `
+          <article class="g-card">
+            <div class="g-banner" style="background: ${g.bg};">
+              <span class="g-badge">${g.tag}</span>
+              ${bannerContent}
+            </div>
+            <div class="g-body">
+              <h3 class="g-name">${g.name}</h3>
+              <p class="g-desc">${g.desc}</p>
+              <div class="g-keys"><strong>Comandi:</strong> ${g.controlsHint}</div>
+              <div class="g-meta">
+                <span>${g.genre}</span>
+                <span>Record: ${best.toLocaleString('it-IT')}</span>
+              </div>
+              <div class="g-btns">
+                <a href="./play_original.html?game=${g.id}" class="btn btn-cyan btn-grow">Gioca su PC</a>
+                <button type="button" class="btn btn-star ${isFav ? 'on' : ''}" data-fav="${g.id}" aria-label="Preferito">${isFav ? '★' : '☆'}</button>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+    };
 
     const renderPage = async () => {
       const state = typeof RetroStorage !== 'undefined'
@@ -132,35 +173,11 @@
                 : `<span class="warn">⚠ Stato salvato</span> (SHA-256: <code>${state.digest.slice(0, 14)}...</code>)`;
       }
 
-      if (grid && typeof RetroGamesCatalog !== 'undefined') {
-        grid.innerHTML = RetroGamesCatalog.map(g => {
-          const gameScores = state.data.scores.filter(s => s.gameId === g.id);
-          const best = gameScores.length ? Math.max(...gameScores.map(s => s.score)) : 0;
-          const isFav = state.data.favorites.includes(g.id);
-          return `
-            <article class="g-card">
-              <div class="g-banner" style="background: ${g.bg};">
-                <span class="g-badge">${g.tag}</span>
-                <span>${g.icon}</span>
-              </div>
-              <div class="g-body">
-                <h3 class="g-name">${g.name}</h3>
-                <p class="g-desc">${g.desc}</p>
-                <div class="g-keys"><strong>Comandi:</strong> ${g.controlsHint}</div>
-                <div class="g-meta">
-                  <span>${g.genre}</span>
-                  <span>Record: ${best.toLocaleString('it-IT')}</span>
-                </div>
-                <div class="g-btns">
-                  <a href="./play_original.html?game=${g.id}" class="btn btn-cyan btn-grow">Gioca</a>
-                  <button type="button" class="btn btn-star ${isFav ? 'on' : ''}" data-fav="${g.id}" aria-label="Preferito">${isFav ? '★' : '☆'}</button>
-                </div>
-              </div>
-            </article>
-          `;
-        }).join('');
+      if (typeof RetroGamesCatalog !== 'undefined') {
+        renderCards(singleGrid, RetroGamesCatalog.filter(g => !g.supports2P), state);
+        renderCards(coopGrid, RetroGamesCatalog.filter(g => g.supports2P), state);
 
-        grid.querySelectorAll('[data-fav]').forEach(btn => {
+        document.querySelectorAll('[data-fav]').forEach(btn => {
           btn.addEventListener('click', async () => {
             if (typeof RetroStorage !== 'undefined') {
               await RetroStorage.toggleFavorite(btn.dataset.fav);
@@ -173,7 +190,7 @@
       if (tbody) {
         const top = [...state.data.scores].sort((a, b) => b.score - a.score).slice(0, 10);
         if (!top.length) {
-          tbody.innerHTML = `<tr><td colspan="5" class="tbl-empty">Nessun punteggio salvato ancora. Avvia uno dei 10 giochi!</td></tr>`;
+          tbody.innerHTML = `<tr><td colspan="5" class="tbl-empty">Nessun punteggio salvato ancora. Avvia un gioco su PC!</td></tr>`;
         } else {
           tbody.innerHTML = top.map((row, i) => `
             <tr>
@@ -195,7 +212,7 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `willys-arcade-scores-${Date.now()}.json`;
+      a.download = `willys-arcade-beta1-${Date.now()}.json`;
       a.click();
       URL.revokeObjectURL(url);
     });
