@@ -637,6 +637,22 @@ table.scores-tbl { width: 100%; border-collapse: collapse; font-size: 0.85rem; t
     margin-bottom: 0.85rem;
 }
 
+.emu-pseudo-fs {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100vw !important;
+    height: 100dvh !important;
+    max-width: none !important;
+    max-height: none !important;
+    z-index: 9999 !important;
+    border-radius: 0 !important;
+    margin: 0 !important;
+}
+
+body.emu-fs-lock {
+    overflow: hidden !important;
+}
+
 .ctrl-col { display: flex; flex-direction: column; gap: 0.3rem; }
 .ctrl-col label, .ctrl-col .ctrl-lbl { font-size: 0.76rem; font-weight: 700; color: var(--ink-soft); }
 

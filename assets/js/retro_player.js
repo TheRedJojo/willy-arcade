@@ -40,6 +40,11 @@ document.addEventListener('DOMContentLoaded', async () => {
         x: 'KeyX'
     };
 
+    const isTouchDevice = () =>
+        (navigator.maxTouchPoints && navigator.maxTouchPoints > 0) ||
+        ('ontouchstart' in window) ||
+        /iPad|iPhone|iPod|Android|Tablet/i.test(navigator.userAgent);
+
     let items = [];
     let localFile = null;
     let localBytes = null;
@@ -47,24 +52,45 @@ document.addEventListener('DOMContentLoaded', async () => {
     let source = null;
     let blobUrl = null;
     let started = false;
-    let audioUnlocked = false;
+    let sharedAudioCtx = null;
 
-    function unlockAudioOnce() {
-        if (audioUnlocked) return;
+    function resumeAllAudio() {
         try {
             const AC = window.AudioContext || window.webkitAudioContext;
-            if (!AC) return;
-            const ctx = new AC();
-            if (ctx.state === 'suspended') {
-                ctx.resume().then(() => { audioUnlocked = true; }).catch(() => {});
-            } else {
-                audioUnlocked = true;
+            if (AC && !sharedAudioCtx) {
+                sharedAudioCtx = new AC();
             }
+            if (sharedAudioCtx && sharedAudioCtx.state === 'suspended') {
+                sharedAudioCtx.resume().catch(() => {});
+            }
+        } catch (_) {}
+
+        try {
+            const emu = window.EJS_emulator;
+            if (emu) {
+                const actx = emu.audioContext || emu.gameManager?.audioContext;
+                if (actx && actx.state === 'suspended') {
+                    actx.resume().catch(() => {});
+                }
+                if (typeof emu.setVolume === 'function') {
+                    emu.setVolume(1);
+                }
+                if (typeof emu.mute === 'function' && emu.isMuted) {
+                    emu.mute(false);
+                }
+            }
+        } catch (_) {}
+
+        try {
+            document.querySelectorAll('audio, video').forEach(el => {
+                el.muted = false;
+                if (el.paused) el.play().catch(() => {});
+            });
         } catch (_) {}
     }
 
-    ['touchstart', 'pointerdown', 'click'].forEach(ev => {
-        document.addEventListener(ev, unlockAudioOnce, { passive: true });
+    ['touchstart', 'pointerdown', 'click', 'keydown'].forEach(ev => {
+        document.addEventListener(ev, resumeAllAudio, { passive: true });
     });
 
     function esc(s) {
@@ -169,9 +195,14 @@ document.addEventListener('DOMContentLoaded', async () => {
         infoEl.innerHTML = `<span class="ok">✔ File locale:</span> <strong>${esc(f.name)}</strong>`;
         hashEl.innerHTML = 'SHA-256: <code>calcolo...</code>';
         try {
-            localBytes = (await f.arrayBuffer()).slice(0);
-            const h = await sha256(localBytes);
-            hashEl.innerHTML = `SHA-256: <code title="${h}">${h.slice(0, 14)}...</code>`;
+            if (f.size <= 32 * 1024 * 1024) {
+                localBytes = (await f.arrayBuffer()).slice(0);
+                const h = await sha256(localBytes);
+                hashEl.innerHTML = `SHA-256: <code title="${h}">${h.slice(0, 14)}...</code>`;
+            } else {
+                localBytes = null;
+                hashEl.innerHTML = 'SHA-256: <code>file grande (salvato)</code>';
+            }
         } catch (_) {
             hashEl.innerHTML = 'SHA-256: <code>errore</code>';
         }
@@ -183,7 +214,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         const dispatchKey = (type) => (e) => {
             if (e.cancelable) e.preventDefault();
-            unlockAudioOnce();
+            resumeAllAudio();
             btn.classList.toggle('down', type === 'keydown');
 
             const targets = [window, document];
@@ -207,7 +238,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
 
     function launch() {
-        unlockAudioOnce();
+        resumeAllAudio();
         if (started) {
             window.location.reload();
             return;
@@ -218,7 +249,11 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         if (source === 'local' && localFile) {
             if (blobUrl) URL.revokeObjectURL(blobUrl);
-            blobUrl = URL.createObjectURL(new Blob([localBytes || localFile], { type: 'application/octet-stream' }));
+            blobUrl = URL.createObjectURL(
+                localBytes
+                    ? new Blob([localBytes], { type: 'application/octet-stream' })
+                    : localFile
+            );
             url = blobUrl;
             label = localFile.name.replace(/\.[^/.]+$/, '');
         } else if (source === 'catalog' && catalogPick) {
@@ -239,6 +274,8 @@ document.addEventListener('DOMContentLoaded', async () => {
             gameDiv.style.height = '100%';
         }
 
+        const touchMode = isTouchDevice();
+
         window.EJS_player = '#game';
         window.EJS_core = spec.core;
         window.EJS_gameName = label;
@@ -247,14 +284,20 @@ document.addEventListener('DOMContentLoaded', async () => {
         window.EJS_startOnLoaded = true;
         window.EJS_threads = false;
         window.EJS_language = 'en-US';
+        window.EJS_volume = 1;
         window.EJS_virtualGamepadSettings = true;
-        window.EJS_mobileControls = true;
+        window.EJS_mobileControls = touchMode;
+        window.EJS_onGameStart = () => {
+            resumeAllAudio();
+            setTimeout(resumeAllAudio, 250);
+        };
 
         const sc = document.createElement('script');
         sc.src = `${CDN_BASE}loader.js`;
         sc.async = true;
         sc.onload = () => {
             infoEl.innerHTML = `<span class="ok">▶ In esecuzione:</span> <strong>${esc(label)}</strong> (${spec.label})`;
+            setTimeout(resumeAllAudio, 500);
         };
         sc.onerror = () => {
             started = false;
@@ -282,8 +325,51 @@ document.addEventListener('DOMContentLoaded', async () => {
         infoEl.textContent = 'Pronto. Seleziona una ROM o carica un file locale.';
         hashEl.innerHTML = 'SHA-256: <code>---</code>';
     });
-    fsBtn?.addEventListener('click', () => {
-        if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-        else viewport?.requestFullscreen?.().catch(() => {});
+
+    const fsTarget = document.getElementById('emulator-shell') || viewport;
+    let pseudoFsActive = false;
+
+    function isAnyFullscreen() {
+        return Boolean(document.fullscreenElement || document.webkitFullscreenElement || pseudoFsActive);
+    }
+
+    function setPseudoFullscreen(enable) {
+        pseudoFsActive = enable;
+        fsTarget?.classList.toggle('emu-pseudo-fs', enable);
+        document.body.classList.toggle('emu-fs-lock', enable);
+    }
+
+    async function toggleEmulatorFullscreen() {
+        if (!fsTarget) return;
+
+        if (isAnyFullscreen()) {
+            setPseudoFullscreen(false);
+            try {
+                if (document.fullscreenElement) await document.exitFullscreen();
+                else if (document.webkitFullscreenElement) await document.webkitExitFullscreen();
+            } catch (_) {}
+            return;
+        }
+
+        try {
+            if (typeof fsTarget.requestFullscreen === 'function') {
+                await fsTarget.requestFullscreen();
+                return;
+            }
+            if (typeof fsTarget.webkitRequestFullscreen === 'function') {
+                await fsTarget.webkitRequestFullscreen();
+                return;
+            }
+        } catch (_) {}
+
+        setPseudoFullscreen(true);
+    }
+
+    fsBtn?.addEventListener('click', toggleEmulatorFullscreen);
+
+    document.addEventListener('fullscreenchange', () => {
+        if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+            setPseudoFullscreen(false);
+        }
     });
 });
