@@ -135,6 +135,12 @@
       "file": "./assets/roms/snes/street_fighter.sfc"
     },
     {
+      "id": "fifa96",
+      "title": "Fifa 96",
+      "console": "snes",
+      "file": "./assets/roms/snes/fifa96.sfc"
+    },
+    {
       "id": "nes-donkey-kong",
       "title": "Donkey Kong",
       "console": "nes",
